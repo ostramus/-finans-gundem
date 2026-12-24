@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="JPMorgan ve küresel finans piyasalarından Türkçe haberler, analizler ve piyasa gelişmeleri.">
+<title>Finans Gündem | Küresel Piyasalar</title>
+<style>
+:root{--bg:#07111f;--panel:#0d1a2b;--panel2:#122239;--line:#20334d;--text:#edf3fa;--muted:#91a3b9;--blue:#4da3ff;--cyan:#56d6d0;--red:#ff6b72;--green:#39c98a;--gold:#e8bd62}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+a{color:inherit;text-decoration:none}.wrap{max-width:1240px;margin:auto;padding:0 22px}
+.topline{background:#050c16;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.topline .wrap{display:flex;justify-content:space-between;gap:14px;padding-top:9px;padding-bottom:9px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);background:rgba(7,17,31,.96);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:18px;padding-bottom:17px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#1c5a91,#10233d);display:grid;place-items:center;font-weight:900;color:white;letter-spacing:-1px;border:1px solid #3673a8}
+.brand strong{font-size:19px;letter-spacing:.08em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.19em;margin-top:3px}
+nav{display:flex;gap:22px;align-items:center;color:#b9c8d9;font-size:13px}nav a:hover{color:white}
+.head-actions{display:flex;gap:9px;align-items:center}.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;padding:9px 12px;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--blue)}
+.breaking{background:#101f32;border-bottom:1px solid var(--line)}.breaking .wrap{display:flex;gap:14px;align-items:center;padding-top:10px;padding-bottom:10px;font-size:12px}
+.live{color:#fff;background:#b83443;padding:5px 8px;border-radius:4px;font-weight:800;letter-spacing:.08em;font-size:10px;white-space:nowrap}
+main{padding:28px 0 60px}.eyebrow{font-size:10px;color:var(--cyan);letter-spacing:.18em;font-weight:800;text-transform:uppercase}
+.hero{display:grid;grid-template-columns:1.55fr .85fr;gap:18px;margin-top:14px}
+.hero-main{min-height:330px;border:1px solid var(--line);border-radius:15px;padding:30px;background:linear-gradient(115deg,rgba(7,17,31,.96),rgba(9,28,49,.72)),radial-gradient(circle at 80% 20%,#1b5680,transparent 38%);display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden}
+.hero-main:after{content:"";position:absolute;width:300px;height:300px;border:1px solid #315574;border-radius:50%;right:-65px;top:-95px;box-shadow:0 0 0 35px rgba(55,112,157,.08),0 0 0 75px rgba(55,112,157,.05)}
+.hero-main>*{position:relative;z-index:1}.hero-main h1{font-size:clamp(28px,4vw,46px);line-height:1.08;max-width:720px;margin:15px 0 12px;letter-spacing:-.04em}.hero-main p{color:#b7c7d9;line-height:1.65;max-width:650px;margin:0 0 20px;font-size:14px}
+.meta{font-size:11px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}.tag{color:var(--cyan);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+.hero-side{display:grid;gap:12px}.side-card{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:19px;display:flex;flex-direction:column;justify-content:space-between;min-height:155px}.side-card h3{font-size:17px;line-height:1.3;margin:10px 0}.side-card p{font-size:12px;color:var(--muted);margin:0}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:36px 0 15px}.section-head h2{font-size:21px;margin:5px 0 0;letter-spacing:-.03em}.section-head p{color:var(--muted);font-size:12px;margin:0}
+.market-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.market{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px}.market .name{font-size:11px;color:var(--muted)}.market strong{display:block;font-size:20px;margin:8px 0 5px}.change{font-size:11px;font-weight:700}.up{color:var(--green)}.down{color:var(--red)}.market-note{font-size:10px;color:var(--muted);margin-top:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}.filters{display:flex;gap:8px;flex-wrap:wrap}.filter{background:transparent;border:1px solid var(--line);color:#aebdd0;border-radius:20px;padding:7px 12px;font-size:11px;cursor:pointer}.filter.active,.filter:hover{background:#173555;color:white;border-color:#316da3}
+.news-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.news{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;min-height:205px;display:flex;flex-direction:column;transition:.2s}.news:hover{transform:translateY(-2px);border-color:#355b80}.news h3{font-size:17px;line-height:1.35;margin:11px 0 9px;letter-spacing:-.02em}.news p{font-size:12px;color:#a9b9cb;line-height:1.6;margin:0 0 16px}.news .meta{margin-top:auto}.category{font-size:10px;color:var(--gold);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.sidebar{display:flex;flex-direction:column;gap:13px}.widget{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}.widget h3{font-size:14px;margin:0 0 14px}.watch{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.watch:last-child{border:0;padding-bottom:0}.watch span:last-child{font-weight:700}.watch small{display:block;color:var(--muted);margin-top:3px}.brief{border-left:2px solid var(--blue);padding-left:11px;margin:13px 0;font-size:12px;line-height:1.5;color:#c5d2df}.brief small{display:block;color:var(--muted);margin-top:5px}
+.notice{border:1px dashed #38506d;border-radius:10px;padding:14px;color:var(--muted);font-size:11px;line-height:1.6;margin-top:15px}
+.search{width:180px;background:#0b1727;border:1px solid var(--line);border-radius:8px;padding:9px 11px;color:white;outline:none}.search:focus{border-color:var(--blue)}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:11px;line-height:1.7}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.empty{grid-column:1/-1;color:var(--muted);padding:30px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+@media(max-width:900px){nav{display:none}.hero{grid-template-columns:1fr}.hero-side{grid-template-columns:1fr 1fr}.market-grid{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.wrap{padding:0 14px}.head{padding-top:13px;padding-bottom:13px}.brand strong{font-size:15px}.head-actions .search{display:none}.hero-main{padding:22px;min-height:300px}.hero-side{grid-template-columns:1fr}.market-grid{grid-template-columns:repeat(2,1fr)}.news-grid{grid-template-columns:1fr}.sidebar{grid-template-columns:1fr}.section-head{align-items:start;flex-direction:column}.breaking .wrap{align-items:flex-start}.hero-main h1{font-size:31px}}
+</style>
+</head>
+<body>
+<div class="topline"><div class="wrap"><span id="dateLine">Küresel piyasalar • Türkçe finans haberleri</span><span>Bilgilendirme amaçlıdır · Yatırım tavsiyesi değildir</span></div></div>
+<header><div class="wrap head">
+  <a class="brand" href="#"><div class="mark">FG</div><div><strong>FİNANS GÜNDEM</strong><small>GLOBAL MARKETS • TÜRKÇE</small></div></a>
+  <nav><a href="#haberler">Haberler</a><a href="#piyasalar">Piyasalar</a><a href="#jpmorgan">JPMorgan</a><a href="#analiz">Analiz</a></nav>
+  <div class="head-actions"><input class="search" id="search" placeholder="Haberlerde ara..." aria-label="Haberlerde ara"><button class="btn" id="refresh">↻ Yenile</button></div>
+</div></header>
+<div class="breaking"><div class="wrap"><span class="live">GÜNDEM</span><span>JPMorgan ve küresel piyasaların öne çıkan gelişmeleri tek adreste.</span></div></div>
+<main class="wrap">
+  <div class="eyebrow">Küresel finansın nabzı</div>
+  <section class="hero">
+    <article class="hero-main">
+      <span class="tag">Editörün seçimi · Platform tanıtımı</span>
+      <h1>Dünya piyasalarında ne oluyor?</h1>
+      <p>JPMorgan'dan Wall Street'e, merkez bankalarından emtia ve kripto paralara kadar küresel finans gündemini Türkçe takip edin.</p>
+      <div class="meta"><span>Finans Gündem</span><span>•</span><span>Haber, veri ve analiz</span></div>
+    </article>
+    <div class="hero-side">
+      <article class="side-card" id="jpmorgan"><div><span class="tag">JPMORGAN ODAK</span><h3>Jamie Dimon ve bankacılık dünyasından gelişmeler</h3><p>Şirket açıklamaları, bilançolar ve stratejik kararlar.</p></div><div class="meta">Resmî kaynaklar ve güvenilir haber akışları</div></article>
+      <article class="side-card" id="analiz"><div><span class="tag">MAKROEKONOMİ</span><h3>Faiz, enflasyon ve merkez bankalarının rotası</h3><p>Fed, ECB, tahvil piyasaları ve küresel büyüme.</p></div><div class="meta">Veri odaklı Türkçe özetler</div></article>
+    </div>
+  </section>
+
+  <section id="piyasalar">
+    <div class="section-head"><div><div class="eyebrow">Piyasa ekranı</div><h2>Takip edilen göstergeler</h2></div><p id="marketStatus">Canlı veri bağlantısı bekleniyor</p></div>
+    <div class="market-grid">
+      <div class="market"><div class="name">S&P 500</div><strong>—</strong><span class="change">Veri bekleniyor</span><div class="market-note">ABD hisse senetleri</div></div>
+      <div class="market"><div class="name">NASDAQ</div><strong>—</strong><span class="change">Veri bekleniyor</span><div class="market-note">Teknoloji hisseleri</div></div>
+      <div class="market"><div class="name">DOLAR / TL</div><strong>—</strong><span class="change">Veri bekleniyor</span><div class="market-note">Döviz piyasası</div></div>
+      <div class="market"><div class="name">ALTIN</div><strong>—</strong><span class="change">Veri bekleniyor</span><div class="market-note">Ons altın</div></div>
+      <div class="market"><div class="name">BITCOIN</div><strong>—</strong><span class="change">Veri bekleniyor</span><div class="market-note">Kripto varlıklar</div></div>
+    </div>
+  </section>
+
+  <section id="haberler">
+    <div class="section-head"><div><div class="eyebrow">Son yayınlar</div><h2>Finans haberleri</h2></div><div class="filters" id="filters">
+      <button class="filter active" data-cat="Tümü">Tümü</button><button class="filter" data-cat="JPMorgan">JPMorgan</button><button class="filter" data-cat="Küresel Ekonomi">Ekonomi</button><button class="filter" data-cat="Borsalar">Borsalar</button><button class="filter" data-cat="Emtia">Emtia</button><button class="filter" data-cat="Kripto">Kripto</button>
+    </div></div>
+    <div class="layout">
+      <div><div class="news-grid" id="newsGrid">
+        <div class="empty">Haber akışı henüz bağlanmadı. Bu alan, gerçek kaynaklardan alınan ve Türkçe özetlenen haberlerle otomatik doldurulacak.</div>
+      </div>
+      <div class="notice"><strong>Otomatik yayın sistemi:</strong> Bu arayüz şu anda örnek/başlangıç sürümüdür. Gerçek haberlerin otomatik alınması, Türkçeye çevrilmesi ve yayınlanması için sunucu tarafında haber kaynağı + çeviri/özetleme API'si + veritabanı bağlantısı kurulmalıdır. Bu HTML tek başına canlı haber üretmez.</div>
+      </div>
+      <aside class="sidebar">
+        <div class="widget"><h3>Günün takip listesi</h3>
+          <div class="watch"><div>JPMorgan Chase<small>JPM · NYSE</small></div><span>—</span></div>
+          <div class="watch"><div>Federal Reserve<small>ABD Merkez Bankası</small></div><span>Takip</span></div>
+          <div class="watch"><div>Avrupa Merkez Bankası<small>ECB</small></div><span>Takip</span></div>
+          <div class="watch"><div>Petrol / Enerji<small>Brent ve WTI</small></div><span>—</span></div>
+        </div>
+        <div class="widget"><h3>Öne çıkan başlıklar</h3>
+          <div class="brief">JPMorgan ve büyük bankaların bilanço açıklamaları<small>Şirket haberleri</small></div>
+          <div class="brief">Fed faiz kararı ve tahvil getirileri<small>Makroekonomi</small></div>
+          <div class="brief">Altın, petrol ve emtia piyasaları<small>Emtia</small></div>
+          <div class="brief">Bitcoin ve dijital varlık düzenlemeleri<small>Kripto</small></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap foot"><div><strong style="color:#dce7f3;letter-spacing:.1em">FİNANS GÜNDEM</strong><br>Küresel finans haberleri Türkçe.</div><div>Haberler kaynak gösterilerek özetlenmelidir. Piyasa verileri gecikmeli olabilir.<br>Bu platform yatırım danışmanlığı hizmeti sunmaz.</div><div>© <span id="year"></span> Finans Gündem</div></div></footer>
+<script>
+const dateEl=document.getElementById('dateLine');
+dateEl.textContent=new Intl.DateTimeFormat('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())+' • Küresel piyasalar';
+document.getElementById('year').textContent=new Date().getFullYear();
+
+// Backend entegrasyonu için beklenen örnek:
+// GET /api/news -> [{title,summary,category,source,publishedAt,url}]
+// Sunucu bu veriyi güvenilir kaynaklardan toplamalı, Türkçe özetlemeli ve yayın öncesi
+// telif/atıf kontrollerini yapmalıdır. API anahtarlarını bu dosyaya koymayın.
+let allNews=[];
+let activeCategory='Tümü';
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const q=document.getElementById('search').value.trim().toLocaleLowerCase('tr-TR');
+ const items=allNews.filter(n=>(activeCategory==='Tümü'||n.category===activeCategory)&&(`${n.title} ${n.summary} ${n.source}`.toLocaleLowerCase('tr-TR').includes(q)));
+ const grid=document.getElementById('newsGrid');
+ if(!items.length){grid.innerHTML='<div class="empty">Bu filtrede haber bulunamadı. Haber API bağlantısı yapıldığında içerikler burada görünecek.</div>';return;}
+ grid.innerHTML=items.map(n=>`<article class="news"><div class="category">${esc(n.category||'Piyasalar')}</div><h3>${esc(n.title)}</h3><p>${esc(n.summary||'')}</p><div class="meta"><span>${esc(n.source||'Kaynak belirtilmedi')}</span><span>•</span><span>${esc(n.publishedAt||'')}</span>${n.url?`<a href="${esc(n.url)}" target="_blank" rel="noopener">Kaynağa git ↗</a>`:''}</div></article>`).join('');
+}
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(!b)return;activeCategory=b.dataset.cat;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render();});
+document.getElementById('search').addEventListener('input',render);
+async function loadNews(){
+ const status=document.getElementById('marketStatus');
+ try{
+   const res=await fetch('/api/news',{headers:{'Accept':'application/json'},cache:'no-store'});
+   if(!res.ok)throw new Error('API unavailable');
+   const data=await res.json();
+   if(!Array.isArray(data))throw new Error('Invalid API response');
+   allNews=data;render();status.textContent='Haber akışı güncellendi · '+new Date().toLocaleTimeString('tr-TR');
+ }catch(err){status.textContent='Canlı veri bağlantısı kurulmadı';}
+}
+document.getElementById('refresh').addEventListener('click',loadNews);
+loadNews();
+setInterval(loadNews,5*60*1000);
+</script>
+</body>
+</html>
