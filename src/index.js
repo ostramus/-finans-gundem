@@ -1,3 +1,4 @@
+
 const SOURCES = [
   {
     name: "JPMorgan",
@@ -15,14 +16,34 @@ const SOURCES = [
     url: "https://www.ecb.europa.eu/rss/press.html"
   },
   {
-    name: "Reuters",
+    name: "Bloomberg",
     category: "Dünya Piyasaları",
-    url: "https://feeds.feedburner.com/Reuters/worldNews"
+    url: "https://feeds.bloomberg.com/markets/news.rss"
   },
   {
-    name: "CNBC",
-    category: "Piyasalar",
-    url: "https://www.cnbc.com/id/20910258/device/rss/rss.html"
+    name: "Bloomberg Ekonomi",
+    category: "Ekonomi",
+    url: "https://feeds.bloomberg.com/economics/news.rss"
+  },
+  {
+    name: "CNBC Finans",
+    category: "Finans",
+    url: "https://www.cnbc.com/id/10000664/device/rss/rss.html"
+  },
+  {
+    name: "CNBC Yatırım",
+    category: "Yatırım",
+    url: "https://www.cnbc.com/id/15839069/device/rss/rss.html"
+  },
+  {
+    name: "Reuters Business",
+    category: "Dünya Piyasaları",
+    url: "https://news.google.com/rss/search?q=when:24h+site:reuters.com/business&ceid=US:en&hl=en-US&gl=US"
+  },
+  {
+    name: "Reuters Markets",
+    category: "Borsalar",
+    url: "https://news.google.com/rss/search?q=when:7d+site:reuters.com/markets&ceid=US:en&hl=en-US&gl=US"
   }
 ];
 
@@ -50,12 +71,15 @@ function tag(block, name) {
     `<(?:\\w+:)?${name}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${name}\\s*>`,
     "i"
   );
+
   return clean(block.match(re)?.[1] || "");
 }
 
 function parseFeed(xml, source) {
   const blocks = [
-    ...xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)
+    ...xml.matchAll(
+      /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi
+    )
   ];
 
   return blocks.map(match => {
@@ -67,10 +91,12 @@ function parseFeed(xml, source) {
       const href = block.match(
         /<link\b[^>]*href=["']([^"']+)["']/i
       );
+
       link = href?.[1] || "";
     }
 
     const title = tag(block, "title");
+
     const summary =
       tag(block, "description") ||
       tag(block, "summary") ||
@@ -83,14 +109,18 @@ function parseFeed(xml, source) {
 
     if (!title || !link) return null;
 
+    const date = published
+      ? new Date(published)
+      : new Date();
+
     return {
       title,
-      summary: summary.slice(0, 500),
+      summary: summary.slice(0, 600),
       category: source.category,
       source: source.name,
-      publishedAt: published
-        ? new Date(published).toISOString()
-        : new Date().toISOString(),
+      publishedAt: isNaN(date.getTime())
+        ? new Date().toISOString()
+        : date.toISOString(),
       url: link
     };
   }).filter(Boolean);
@@ -100,10 +130,10 @@ async function getNews(source) {
   try {
     const response = await fetch(source.url, {
       headers: {
-        "User-Agent": "FinansGundem/1.0",
+        "User-Agent": "Mozilla/5.0 FinansGundem/1.0",
         "Accept": "application/rss+xml, application/xml, text/xml"
       },
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(12000)
     });
 
     if (!response.ok) {
@@ -111,9 +141,14 @@ async function getNews(source) {
     }
 
     const xml = await response.text();
+
     return parseFeed(xml, source);
   } catch (error) {
-    console.error(source.name, error.message);
+    console.error(
+      `Haber kaynağı hatası: ${source.name}`,
+      error.message
+    );
+
     return [];
   }
 }
@@ -127,14 +162,18 @@ async function newsResponse() {
 
   for (const article of results.flat()) {
     const key = article.url || article.title;
-    if (!unique.has(key)) unique.set(key, article);
+
+    if (!unique.has(key)) {
+      unique.set(key, article);
+    }
   }
 
   const news = [...unique.values()]
     .sort((a, b) =>
-      new Date(b.publishedAt) - new Date(a.publishedAt)
+      new Date(b.publishedAt) -
+      new Date(a.publishedAt)
     )
-    .slice(0, 80);
+    .slice(0, 100);
 
   return new Response(JSON.stringify(news), {
     headers: {
@@ -156,6 +195,12 @@ export default {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, OPTIONS"
           }
+        });
+      }
+
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", {
+          status: 405
         });
       }
 
