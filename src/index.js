@@ -43,33 +43,46 @@ const SOURCES = [
 ];
 
 const FINANCE_WORDS = [
-  "econom", "finance", "financial", "market", "stock", "share",
-  "invest", "bank", "banking", "jpmorgan", "chase", "fed",
-  "federal reserve", "ecb", "central bank", "interest rate",
-  "inflation", "deflation", "recession", "growth", "gdp",
-  "bond", "treasury", "yield", "debt", "credit", "loan",
-  "currency", "forex", "dollar", "euro", "yen", "gold",
-  "silver", "oil", "crude", "energy", "commodity", "bitcoin",
-  "crypto", "ipo", "earnings", "revenue", "profit", "loss",
-  "merger", "acquisition", "dividend", "fund", "etf",
-  "trade", "tariff", "export", "import", "fiscal",
-  "monetary", "business", "corporate", "wall street",
-  "nasdaq", "s&p", "dow", "nikkei", "bist", "exchange",
-  "employment", "jobs report", "consumer prices",
-  "producer prices", "housing market", "retail sales",
-  "sanayi", "ekonomi", "finans", "borsa", "faiz",
-  "enflasyon", "dolar", "euro", "altın", "petrol",
-  "yatırım", "banka", "şirket", "hisse", "tahvil",
-  "merkez bankası", "ihracat", "ithalat", "büyüme",
-  "işsizlik", "gelir", "kâr", "zarar", "kripto"
+  "economy", "economic", "finance", "financial",
+  "market", "markets", "stock", "stocks", "shares",
+  "investment", "investor", "investors",
+  "bank", "banking", "jpmorgan", "chase",
+  "federal reserve", "central bank", "interest rate",
+  "inflation", "deflation", "recession", "gdp",
+  "bond", "bonds", "treasury", "yield", "debt",
+  "credit", "loan", "currency", "forex",
+  "dollar", "euro", "yen", "gold", "silver",
+  "oil", "crude", "commodity", "commodities",
+  "bitcoin", "cryptocurrency", "crypto",
+  "ipo", "earnings", "revenue", "profit",
+  "merger", "acquisition", "dividend", "fund",
+  "etf", "trade", "tariff", "export", "import",
+  "monetary policy", "fiscal policy", "wall street",
+  "nasdaq", "s&p 500", "dow jones", "nikkei",
+  "exchange rate", "employment report",
+  "jobs report", "consumer prices", "producer prices",
+  "retail sales", "housing market", "business outlook",
+  "economic growth", "corporate results",
+  "banking sector", "financial markets",
+  "sanayi", "ekonomi", "finans", "borsa",
+  "faiz", "enflasyon", "dolar", "euro", "altın",
+  "petrol", "yatırım", "banka", "hisse",
+  "tahvil", "merkez bankası", "ihracat",
+  "ithalat", "büyüme", "işsizlik", "gelir",
+  "kâr", "zarar", "kripto", "ekonomik"
 ];
 
 const EXCLUDED_WORDS = [
   "weather", "storm", "hurricane", "rain forecast",
-  "football", "soccer", "basketball", "celebrity",
-  "movie", "film", "box office", "music", "fashion",
-  "holiday travel", "restaurant", "recipe", "entertainment",
-  "cinema", "tv show", "sports"
+  "snow forecast", "flight disruption", "travel chaos",
+  "football", "soccer", "basketball", "tennis",
+  "celebrity", "movie", "film", "box office",
+  "music", "fashion", "restaurant", "recipe",
+  "entertainment", "cinema", "tv show", "sports",
+  "horoscope", "lottery", "video", "watch live",
+  "newsletter", "podcast", "christmas wishes",
+  "prediction markets", "chelsea clock",
+  "stock movers", "what to watch"
 ];
 
 function clean(value = "") {
@@ -81,35 +94,47 @@ function clean(value = "") {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) =>
-      String.fromCodePoint(Number(n))
-    )
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(parseInt(n, 16))
-    )
+    .replace(/&#(\d+);/g, (_, n) => {
+      try {
+        return String.fromCodePoint(Number(n));
+      } catch {
+        return "";
+      }
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => {
+      try {
+        return String.fromCodePoint(parseInt(n, 16));
+      } catch {
+        return "";
+      }
+    })
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function getTag(block, tag) {
-  const escaped = tag.replace(":", "\\:");
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = block.match(
-    new RegExp(`<${escaped}[^>]*>([\\s\\S]*?)<\\/${escaped}>`, "i")
+    new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}>`, "i")
   );
+
   return match ? clean(match[1]) : "";
+}
+
+function getLink(block) {
+  const atomLink = block.match(
+    /<link\b[^>]*href=["']([^"']+)["'][^>]*\/?>/i
+  );
+
+  if (atomLink) return atomLink[1].trim();
+
+  return getTag(block, "link");
 }
 
 function parseFeed(xml, source) {
   const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
 
   return blocks.map(block => {
-    let url = getTag(block, "link");
-
-    if (!url) {
-      const linkMatch = block.match(/<link[^>]+href=["']([^"']+)["']/i);
-      if (linkMatch) url = linkMatch[1];
-    }
-
     const title = getTag(block, "title");
     const summary =
       getTag(block, "description") ||
@@ -117,41 +142,73 @@ function parseFeed(xml, source) {
       getTag(block, "content:encoded") ||
       getTag(block, "content");
 
-    const publishedAt =
+    const rawDate =
       getTag(block, "pubDate") ||
       getTag(block, "published") ||
       getTag(block, "updated") ||
       getTag(block, "dc:date");
 
+    const parsedDate = rawDate ? Date.parse(rawDate) : NaN;
+
     return {
       title,
-      summary,
+      summary: summary.slice(0, 1200),
       source: source.name,
       category: source.category,
-      publishedAt: publishedAt
-        ? new Date(publishedAt).toISOString()
+      publishedAt: Number.isFinite(parsedDate)
+        ? new Date(parsedDate).toISOString()
         : new Date().toISOString(),
-      url
+      url: getLink(block)
     };
   }).filter(item =>
     item.title &&
     item.url &&
-    item.url.startsWith("http") &&
-    !isNaN(Date.parse(item.publishedAt))
+    /^https?:\/\//i.test(item.url)
   );
 }
 
 function isFinancial(item) {
+  const title = item.title.toLowerCase();
   const text = `${item.title} ${item.summary}`.toLowerCase();
+  const url = item.url.toLowerCase();
 
-  if (EXCLUDED_WORDS.some(word => text.includes(word))) {
+  if (
+    EXCLUDED_WORDS.some(word => text.includes(word)) ||
+    url.includes("/video") ||
+    url.includes("/newsletter") ||
+    url.includes("/podcast")
+  ) {
     return false;
   }
 
-  return FINANCE_WORDS.some(word => text.includes(word));
+  const titleHasFinance = FINANCE_WORDS.some(word =>
+    title.includes(word)
+  );
+
+  const textHasFinance = FINANCE_WORDS.some(word =>
+    text.includes(word)
+  );
+
+  // JPMorgan ve merkez bankalarının resmi açıklamaları korunur.
+  if (
+    item.source === "JPMorgan" ||
+    item.source === "Federal Reserve" ||
+    item.source === "ECB"
+  ) {
+    return textHasFinance;
+  }
+
+  // Diğer kaynaklarda haberin başlığı veya içeriği
+  // doğrudan ekonomi ve finansla ilgili olmalı.
+  return titleHasFinance || (
+    textHasFinance &&
+    item.summary.length > 100
+  );
 }
 
 async function translateToTurkish(text) {
+  if (!text || !text.trim()) return "";
+
   const endpoint = new URL(
     "https://translate.googleapis.com/translate_a/single"
   );
@@ -163,10 +220,12 @@ async function translateToTurkish(text) {
   endpoint.searchParams.set("q", text);
 
   const response = await fetch(endpoint, {
-    signal: AbortSignal.timeout(10000)
+    signal: AbortSignal.timeout(12000)
   });
 
-  if (!response.ok) throw new Error("Çeviri başarısız");
+  if (!response.ok) {
+    throw new Error("Çeviri servisi yanıt vermedi");
+  }
 
   const data = await response.json();
 
@@ -177,22 +236,24 @@ async function translateToTurkish(text) {
 }
 
 async function translateItem(item) {
-  const separator = "\n|||OZET|||";
-  const combined = `${item.title}${separator}${item.summary || ""}`;
-
   try {
-    const translated = await translateToTurkish(combined);
-    const parts = translated.split("|||OZET|||");
+    // Başlık ve özet ayrı çevrilir.
+    const [title, summary] = await Promise.all([
+      translateToTurkish(item.title),
+      item.summary
+        ? translateToTurkish(item.summary)
+        : Promise.resolve("")
+    ]);
 
-    if (!parts[0]?.trim()) return null;
+    if (!title) return null;
 
     return {
       ...item,
-      title: parts[0].trim(),
-      summary: (parts[1] || "").trim()
+      title,
+      summary
     };
   } catch {
-    // Türkçeye çevrilemeyen haber yayınlanmaz.
+    // Çeviri başarısızsa İngilizce haber gösterilmez.
     return null;
   }
 }
@@ -202,7 +263,9 @@ async function getNews() {
     SOURCES.map(async source => {
       try {
         const response = await fetch(source.url, {
-          headers: { "User-Agent": "FinansGundem/1.0" },
+          headers: {
+            "User-Agent": "Mozilla/5.0 FinansGundem/1.0"
+          },
           signal: AbortSignal.timeout(12000)
         });
 
@@ -222,22 +285,26 @@ async function getNews() {
     .filter(isFinancial)
     .forEach(item => {
       const key = item.url.split("?")[0];
-      if (!unique.has(key)) unique.set(key, item);
+
+      if (!unique.has(key)) {
+        unique.set(key, item);
+      }
     });
 
   const articles = [...unique.values()]
     .sort((a, b) =>
       new Date(b.publishedAt) - new Date(a.publishedAt)
     )
-    .slice(0, 40);
+    .slice(0, 25);
 
   const translated = [];
 
-  // Çevirileri beşerli gruplar halinde yap.
+  // Beş haberlik gruplar halinde çeviri.
   for (let i = 0; i < articles.length; i += 5) {
     const batch = await Promise.all(
       articles.slice(i, i + 5).map(translateItem)
     );
+
     translated.push(...batch.filter(Boolean));
   }
 
@@ -267,7 +334,8 @@ export default {
         }), {
           status: 500,
           headers: {
-            "Content-Type": "application/json; charset=utf-8"
+            "Content-Type": "application/json; charset=utf-8",
+            "Access-Control-Allow-Origin": "*"
           }
         });
       }
