@@ -36,15 +36,40 @@ const SOURCES = [
     url: "https://www.cnbc.com/id/15839069/device/rss/rss.html"
   },
   {
-    name: "Reuters Business",
+    name: "Reuters",
     category: "Dünya Piyasaları",
-    url: "https://news.google.com/rss/search?q=when:24h+site:reuters.com/business&ceid=US:en&hl=en-US&gl=US"
-  },
-  {
-    name: "Reuters Markets",
-    category: "Borsalar",
-    url: "https://news.google.com/rss/search?q=when:7d+site:reuters.com/markets&ceid=US:en&hl=en-US&gl=US"
+    url: "https://news.google.com/rss/search?q=site%3Areuters.com%2Fbusiness+OR+site%3Areuters.com%2Fmarkets&hl=en-US&gl=US&ceid=US%3Aen"
   }
+];
+
+const FINANCE_WORDS = [
+  "econom", "finance", "financial", "market", "stock", "share",
+  "invest", "bank", "banking", "jpmorgan", "chase", "fed",
+  "federal reserve", "ecb", "central bank", "interest rate",
+  "inflation", "deflation", "recession", "growth", "gdp",
+  "bond", "treasury", "yield", "debt", "credit", "loan",
+  "currency", "forex", "dollar", "euro", "yen", "gold",
+  "silver", "oil", "crude", "energy", "commodity", "bitcoin",
+  "crypto", "ipo", "earnings", "revenue", "profit", "loss",
+  "merger", "acquisition", "dividend", "fund", "etf",
+  "trade", "tariff", "export", "import", "fiscal",
+  "monetary", "business", "corporate", "wall street",
+  "nasdaq", "s&p", "dow", "nikkei", "bist", "exchange",
+  "employment", "jobs report", "consumer prices",
+  "producer prices", "housing market", "retail sales",
+  "sanayi", "ekonomi", "finans", "borsa", "faiz",
+  "enflasyon", "dolar", "euro", "altın", "petrol",
+  "yatırım", "banka", "şirket", "hisse", "tahvil",
+  "merkez bankası", "ihracat", "ithalat", "büyüme",
+  "işsizlik", "gelir", "kâr", "zarar", "kripto"
+];
+
+const EXCLUDED_WORDS = [
+  "weather", "storm", "hurricane", "rain forecast",
+  "football", "soccer", "basketball", "celebrity",
+  "movie", "film", "box office", "music", "fashion",
+  "holiday travel", "restaurant", "recipe", "entertainment",
+  "cinema", "tv show", "sports"
 ];
 
 function clean(value = "") {
@@ -66,122 +91,159 @@ function clean(value = "") {
     .trim();
 }
 
-function tag(block, name) {
-  const re = new RegExp(
-    `<(?:\\w+:)?${name}\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${name}\\s*>`,
-    "i"
+function getTag(block, tag) {
+  const escaped = tag.replace(":", "\\:");
+  const match = block.match(
+    new RegExp(`<${escaped}[^>]*>([\\s\\S]*?)<\\/${escaped}>`, "i")
   );
-
-  return clean(block.match(re)?.[1] || "");
+  return match ? clean(match[1]) : "";
 }
 
 function parseFeed(xml, source) {
-  const blocks = [
-    ...xml.matchAll(
-      /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi
-    )
-  ];
+  const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1>/gi) || [];
 
-  return blocks.map(match => {
-    const block = match[2];
+  return blocks.map(block => {
+    let url = getTag(block, "link");
 
-    let link = tag(block, "link");
-
-    if (!link) {
-      const href = block.match(
-        /<link\b[^>]*href=["']([^"']+)["']/i
-      );
-
-      link = href?.[1] || "";
+    if (!url) {
+      const linkMatch = block.match(/<link[^>]+href=["']([^"']+)["']/i);
+      if (linkMatch) url = linkMatch[1];
     }
 
-    const title = tag(block, "title");
-
+    const title = getTag(block, "title");
     const summary =
-      tag(block, "description") ||
-      tag(block, "summary") ||
-      tag(block, "content");
+      getTag(block, "description") ||
+      getTag(block, "summary") ||
+      getTag(block, "content:encoded") ||
+      getTag(block, "content");
 
-    const published =
-      tag(block, "pubDate") ||
-      tag(block, "published") ||
-      tag(block, "updated");
-
-    if (!title || !link) return null;
-
-    const date = published
-      ? new Date(published)
-      : new Date();
+    const publishedAt =
+      getTag(block, "pubDate") ||
+      getTag(block, "published") ||
+      getTag(block, "updated") ||
+      getTag(block, "dc:date");
 
     return {
       title,
-      summary: summary.slice(0, 600),
-      category: source.category,
+      summary,
       source: source.name,
-      publishedAt: isNaN(date.getTime())
-        ? new Date().toISOString()
-        : date.toISOString(),
-      url: link
+      category: source.category,
+      publishedAt: publishedAt
+        ? new Date(publishedAt).toISOString()
+        : new Date().toISOString(),
+      url
     };
-  }).filter(Boolean);
+  }).filter(item =>
+    item.title &&
+    item.url &&
+    item.url.startsWith("http") &&
+    !isNaN(Date.parse(item.publishedAt))
+  );
 }
 
-async function getNews(source) {
+function isFinancial(item) {
+  const text = `${item.title} ${item.summary}`.toLowerCase();
+
+  if (EXCLUDED_WORDS.some(word => text.includes(word))) {
+    return false;
+  }
+
+  return FINANCE_WORDS.some(word => text.includes(word));
+}
+
+async function translateToTurkish(text) {
+  const endpoint = new URL(
+    "https://translate.googleapis.com/translate_a/single"
+  );
+
+  endpoint.searchParams.set("client", "gtx");
+  endpoint.searchParams.set("sl", "auto");
+  endpoint.searchParams.set("tl", "tr");
+  endpoint.searchParams.set("dt", "t");
+  endpoint.searchParams.set("q", text);
+
+  const response = await fetch(endpoint, {
+    signal: AbortSignal.timeout(10000)
+  });
+
+  if (!response.ok) throw new Error("Çeviri başarısız");
+
+  const data = await response.json();
+
+  return (data[0] || [])
+    .map(part => part[0] || "")
+    .join("")
+    .trim();
+}
+
+async function translateItem(item) {
+  const separator = "\n|||OZET|||";
+  const combined = `${item.title}${separator}${item.summary || ""}`;
+
   try {
-    const response = await fetch(source.url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 FinansGundem/1.0",
-        "Accept": "application/rss+xml, application/xml, text/xml"
-      },
-      signal: AbortSignal.timeout(12000)
-    });
+    const translated = await translateToTurkish(combined);
+    const parts = translated.split("|||OZET|||");
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    if (!parts[0]?.trim()) return null;
 
-    const xml = await response.text();
-
-    return parseFeed(xml, source);
-  } catch (error) {
-    console.error(
-      `Haber kaynağı hatası: ${source.name}`,
-      error.message
-    );
-
-    return [];
+    return {
+      ...item,
+      title: parts[0].trim(),
+      summary: (parts[1] || "").trim()
+    };
+  } catch {
+    // Türkçeye çevrilemeyen haber yayınlanmaz.
+    return null;
   }
 }
 
-async function newsResponse() {
+async function getNews() {
   const results = await Promise.all(
-    SOURCES.map(getNews)
+    SOURCES.map(async source => {
+      try {
+        const response = await fetch(source.url, {
+          headers: { "User-Agent": "FinansGundem/1.0" },
+          signal: AbortSignal.timeout(12000)
+        });
+
+        if (!response.ok) return [];
+
+        const xml = await response.text();
+        return parseFeed(xml, source);
+      } catch {
+        return [];
+      }
+    })
   );
 
   const unique = new Map();
 
-  for (const article of results.flat()) {
-    const key = article.url || article.title;
+  results.flat()
+    .filter(isFinancial)
+    .forEach(item => {
+      const key = item.url.split("?")[0];
+      if (!unique.has(key)) unique.set(key, item);
+    });
 
-    if (!unique.has(key)) {
-      unique.set(key, article);
-    }
+  const articles = [...unique.values()]
+    .sort((a, b) =>
+      new Date(b.publishedAt) - new Date(a.publishedAt)
+    )
+    .slice(0, 40);
+
+  const translated = [];
+
+  // Çevirileri beşerli gruplar halinde yap.
+  for (let i = 0; i < articles.length; i += 5) {
+    const batch = await Promise.all(
+      articles.slice(i, i + 5).map(translateItem)
+    );
+    translated.push(...batch.filter(Boolean));
   }
 
-  const news = [...unique.values()]
-    .sort((a, b) =>
-      new Date(b.publishedAt) -
-      new Date(a.publishedAt)
-    )
-    .slice(0, 100);
-
-  return new Response(JSON.stringify(news), {
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
-      "Access-Control-Allow-Origin": "*"
-    }
-  });
+  return translated.sort((a, b) =>
+    new Date(b.publishedAt) - new Date(a.publishedAt)
+  );
 }
 
 export default {
@@ -189,22 +251,26 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/news") {
-      if (request.method === "OPTIONS") {
-        return new Response(null, {
+      try {
+        const news = await getNews();
+
+        return new Response(JSON.stringify(news), {
           headers: {
+            "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Methods": "GET, OPTIONS"
+            "Cache-Control": "public, max-age=300"
+          }
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({
+          error: "Haberler şu anda alınamadı."
+        }), {
+          status: 500,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8"
           }
         });
       }
-
-      if (request.method !== "GET") {
-        return new Response("Method Not Allowed", {
-          status: 405
-        });
-      }
-
-      return newsResponse();
     }
 
     return env.ASSETS.fetch(request);
